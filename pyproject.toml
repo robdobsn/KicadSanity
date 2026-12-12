@@ -1,0 +1,58 @@
+[project]
+name = "kicadsanity"
+version = "0.1.0"
+description = "Keeps KiCad projects and libraries sane: validation, sourcing, relinking, 3D models, git status."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Rob Dobson" }]
+keywords = ["kicad", "pcb", "eda", "electronics", "library"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Intended Audience :: Science/Research",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+requires-python = ">=3.12"
+dependencies = [
+    "nicegui>=3.17.0",
+    "backports.zstd; python_version < '3.14'",
+]
+
+[project.urls]
+Repository = "https://github.com/robdobsn/KicadSanity"
+
+[project.scripts]
+kcs = "kicadsanity.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kicadsanity"]
+
+[tool.hatch.build.targets.sdist]
+# what a user needs; the design notes, spikes and machine-local files stay in the repository
+include = ["src", "tests", "docs", "scripts", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+exclude = ["**/__pycache__", "tests/fixtures.local.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+main_file = ""   # NiceGUI test harness: pages are mounted by the tests themselves
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# workers run under KiCad's bundled Python, whatever version that is: keep them old-style
+"src/kicadsanity/workers/*" = ["UP"]

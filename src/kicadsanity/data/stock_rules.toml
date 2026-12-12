@@ -1,0 +1,92 @@
+# Imported footprint -> stock KiCad footprint (PLAN D4: stock generics for common parts).
+#
+# A rule only PROPOSES a stock footprint. The swap is accepted only if, once the stock
+# footprint is placed on the board, every pad lands on an old pad (within tolerance) - so a
+# wrong rule cannot silently break a board. Pad numbers are then mapped by position
+# (e.g. "P$1" -> "1", mounting tabs "0" -> "MP") and the symbol's pins renumbered to match.
+#
+#   footprint  regex matched (case-insensitively) against the imported footprint name
+#   ref        optional regex on the reference designator
+#   pads       optional exact pad count
+#   stock      Library:Footprint in the stock KiCad libraries
+#
+# First matching rule wins. Add your own rules in the workspace configuration.
+
+[[rule]]
+name = "0603 resistor"
+footprint = '^R0603'
+ref = '^R'
+pads = 2
+stock = "Resistor_SMD:R_0603_1608Metric"
+
+[[rule]]
+name = "0603 capacitor"
+footprint = '^C0603'
+ref = '^C'
+pads = 2
+stock = "Capacitor_SMD:C_0603_1608Metric"
+
+[[rule]]
+name = "0402 resistor"
+footprint = '^R0402'
+ref = '^R'
+pads = 2
+stock = "Resistor_SMD:R_0402_1005Metric"
+
+[[rule]]
+name = "0402 capacitor"
+footprint = '^C0402'
+ref = '^C'
+pads = 2
+stock = "Capacitor_SMD:C_0402_1005Metric"
+
+[[rule]]
+name = "0805 resistor"
+footprint = '^R0805'
+ref = '^R'
+pads = 2
+stock = "Resistor_SMD:R_0805_2012Metric"
+
+[[rule]]
+name = "0805 capacitor"
+footprint = '^C0805'
+ref = '^C'
+pads = 2
+stock = "Capacitor_SMD:C_0805_2012Metric"
+
+[[rule]]
+name = "SOT-23"
+footprint = '^SOT-23(?!-[5-8])'
+pads = 3
+stock = "Package_TO_SOT_SMD:SOT-23"
+
+[[rule]]
+name = "JST SH 4-pin, vertical (BM04B-SRSS-TB)"
+footprint = 'BM04B-SRSS-TB'
+pads = 6
+stock = "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical"
+
+[[rule]]
+name = "JST SH 4-pin, horizontal (SM04B-SRSS-TB)"
+footprint = 'SM04B-SRSS-TB'
+pads = 6
+stock = "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+
+# No rule for bare test pads: KiCad's TestPoint_Pad_* footprints add a silkscreen circle, a
+# courtyard and BOM-exclusion, so they are NOT equivalent to a deliberately silk-free pad.
+# (Tried on a real board: 22 new DRC violations.) Such parts are promoted to a library instead.
+
+[[rule]]
+name = "SOD-882 / DFN1006-2 diode"
+footprint = '^DFN1006-2'
+pads = 2
+stock = "Diode_SMD:D_SOD-882"
+
+[[rule]]
+# EasyEDA's YC248 (robot-proto-a RN1/RN2, 2026-11-15): KiCad's is drawn a quarter turn round
+# with its pad rows 1.8 mm apart, not 1.6 - every pad within 0.1 mm once turned
+name = "8 x 0402 convex resistor array, 1606 (YC248)"
+footprint = '^RES-ARRAY-SMD_1606-16P'
+ref = '^RN'
+pads = 16
+stock = "Resistor_SMD:R_Array_Convex_8x0602"

@@ -1,0 +1,27 @@
+# Machine-local KiCadSanity configuration (paths, library locations) - never shared
+*.local.toml
+.kicadsanity-cache/
+config.local.toml
+
+# Real board designs are never copied here: tests read them from their own repository,
+# located by tests/fixtures.local.toml (covered by *.local.toml above). See tests/conftest.py.
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# NiceGUI
+.nicegui/
+
+# Editors / OS
+.vscode/
+.idea/
+.history/
+Thumbs.db
+.DS_Store

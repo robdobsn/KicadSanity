@@ -1,0 +1,8 @@
+- production section
+- generate production files for JLCPCB and others using information in the LCSC code etc (note that the JLCPCB kicad plugin doesn't add LCSC numbers)
+- keep track of what is created including reference outputs to compare future changes against
+- check for vias (and small plated holes) outside the fab's no-extra-cost range - JLCPCB seems to be via hole >= 0.2mm with copper diameter >= 0.45mm
+  - KiCad DRC did not catch it: a stray microvia (0.1mm hole / 0.3mm, from Ctrl+V while routing) on a 2-layer board is checked against the microvia limits, not the through-via ones, so it passed and put the whole JLCPCB order into a costly drill tier
+  - check every via type and footprint pad holes too (e.g. thermal vias inside the ESP32 module footprint), from the board and/or the drill file in the production zip
+  - could also write a matching custom rule into the project's .kicad_dru (disallow micro_via, via hole/diameter minimums) so DRC catches it in the GUI
+- 

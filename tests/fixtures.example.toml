@@ -1,0 +1,21 @@
+# Copy to fixtures.local.toml (git-ignored) to run the tests against real boards of your own.
+#
+# The boards are read straight from their own git repository at a fixed commit and
+# extracted into a temp folder for each test run. Nothing is copied into this repository.
+# Any KiCad 10 project will do; an EasyEDA import exercises the most checks.
+
+[real_boards]
+repo = "C:/path/to/repo/containing/the/boards"
+commit = "abc1234"            # pinned, so the expected results below stay true
+
+[real_boards.projects]        # a name for each board = its folder inside the repo
+main = "Some Main Board"
+# second = "Another Board"
+
+# Optional: findings a board must give, per check, at that commit - your own regression
+# numbers, kept out of this repository with the rest of this file.
+# The tests run with empty KiCadSanity settings (no libraries configured), so count
+# checks that do not depend on them: not P-STD (standard parts) or P-SYNC, for example.
+# [real_boards.expect.main]
+# P-LINK-01 = 19
+# P-SYM-01 = 19
