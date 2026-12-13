@@ -115,6 +115,14 @@ def _extracted_boards(tmp_path_factory) -> Path:
     return out
 
 
+class _Boards(dict):
+    """A test that asks for a board the local file does not name is skipped, not failed: the
+    fix, swap and wizard tests count findings on one particular EasyEDA import, 'main'."""
+
+    def __missing__(self, key):
+        pytest.skip(f"no board named {key!r} in tests/fixtures.local.toml")
+
+
 @pytest.fixture
 def imported_boards(_extracted_boards, tmp_path) -> dict[str, Path]:
     """``{name: <project dir>}`` for every board named in fixtures.local.toml - a private copy
@@ -122,7 +130,7 @@ def imported_boards(_extracted_boards, tmp_path) -> dict[str, Path]:
     import shutil
 
     cfg = _real_boards_config()
-    result = {}
+    result = _Boards()
     for key, folder in cfg["projects"].items():
         dest = tmp_path / key
         shutil.copytree(_extracted_boards / folder, dest)

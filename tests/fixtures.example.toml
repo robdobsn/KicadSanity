@@ -9,13 +9,15 @@ repo = "C:/path/to/repo/containing/the/boards"
 commit = "abc1234"            # pinned, so the expected results below stay true
 
 [real_boards.projects]        # a name for each board = its folder inside the repo
-main = "Some Main Board"
+first = "Some Board"
 # second = "Another Board"
+# A board named "main" also runs the fix, swap and wizard tests. Their numbers are those of
+# one particular EasyEDA import, so any other board fails them: leave "main" unused.
 
 # Optional: findings a board must give, per check, at that commit - your own regression
 # numbers, kept out of this repository with the rest of this file.
 # The tests run with empty KiCadSanity settings (no libraries configured), so count
 # checks that do not depend on them: not P-STD (standard parts) or P-SYNC, for example.
-# [real_boards.expect.main]
+# [real_boards.expect.first]
 # P-LINK-01 = 19
 # P-SYM-01 = 19
