@@ -1,5 +1,6 @@
 # Machine-local KiCadSanity configuration (paths, library locations) - never shared
 *.local.toml
+*.local.toml.*
 .kicadsanity-cache/
 config.local.toml
 
