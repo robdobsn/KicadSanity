@@ -70,7 +70,7 @@ def env() -> kicadenv.KiCadEnv:
 
 
 def test_a_replacement_is_proved_on_a_copy_then_made(imported_boards, env):
-    """The real Main board: R1 and R2 (10k, C25804) get another maker's 10k. The proof must
+    """The test board: R1 and R2 (10k, C25804) get another maker's 10k. The proof must
     find the manufactured board untouched, and must not touch the project."""
     pro = next(imported_boards["main"].glob("*.kicad_pro"))
     commit_all(pro.parent)

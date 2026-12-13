@@ -43,10 +43,11 @@ def test_planning_writes_nothing(imported_boards, env):
     plan = fixes.plan_project(project, env, BASIC, fetch=fake_fetch)
     assert {f.name: f.read_bytes() for f in project.iterdir()} == before
     assert plan.counts() == {
-        "F-LINK": 19, "F-FPFIELD": 19, "F-ATTR": 19, "F-BOARDONLY": 4,
+        "F-LINK": 17, "F-FPFIELD": 17, "F-ATTR": 17, "F-BOARDONLY": 4,
         "F-PASTE": 6,  # R1-R6: paste-layer zone removed, pads get paste again
-        "F-PINTYPES": 15, "F-PWRFLAG": 3,  # no pin types at all; +3V3, VCC, GND
-        "F-FIELDNAMES": 2,  # EasyEDA's 'Supplier Part' + 'Supplier' -> 'LCSC Part #'
+        "F-PINTYPES": 14, "F-PWRFLAG": 3,  # no pin types at all; +3V3, VCC, GND
+        "F-FIELDNAMES": 1,  # EasyEDA's 'Supplier Part' + 'Supplier' -> 'LCSC Part #'
+        "F-HIDEVALUE": 1,  # U1's value printed on the silkscreen
     }  # fmt: skip
     assert sorted(p.suffix for p in plan.edits) == [".kicad_pcb", ".kicad_sch"]
     diff = plan.diff()
@@ -126,10 +127,11 @@ def test_fixing_the_main_board(imported_boards, env):
     before = scan_project(project, env)
     plan = fixes.plan_project(project, env, BASIC, fetch=fake_fetch)
     assert plan.counts() == {
-        "F-LINK": 19, "F-FPFIELD": 19, "F-BOARDONLY": 4, "F-ATTR": 19,
+        "F-LINK": 17, "F-FPFIELD": 17, "F-BOARDONLY": 4, "F-ATTR": 17,
         "F-PASTE": 6,  # R1-R6: paste-layer zone removed, pads get paste again
-        "F-PINTYPES": 15, "F-PWRFLAG": 3,
-        "F-FIELDNAMES": 2,  # 'Supplier Part' -> 'LCSC Part #' for most, -> 'Mouser #' for one
+        "F-PINTYPES": 14, "F-PWRFLAG": 3,
+        "F-FIELDNAMES": 1,  # 'Supplier Part' + 'Supplier' -> 'LCSC Part #'
+        "F-HIDEVALUE": 1,
         "F-GITIGNORE": 1,  # this copy is a git repository: KiCad's working files ignored
     }  # fmt: skip
     # a model belongs with its footprint in a library, never in the board (GUIDELINES section
@@ -143,7 +145,7 @@ def test_fixing_the_main_board(imported_boards, env):
     assert result["regressions"] == {}
     assert all(v["after"] == 0 for v in result["cleared"].values()), result["cleared"]
     assert result["ok"]
-    assert after["sources"]["models"] == {"missing": 17, "none": 2, "exempt": 4}
+    assert after["sources"]["models"] == {"missing": 17, "exempt": 4}
 
     # a second plan finds nothing left to do (the models still wait for a library)
     again = fixes.plan_project(project, env, BASIC, fetch=fake_fetch)
@@ -165,7 +167,7 @@ def test_kicad_agrees_the_board_is_fixed(imported_boards, env):
     _commit_all(project)
     board = next(project.glob("*.kicad_pcb"))
     parity_before = kicadcli.run_drc(env, board).parity_by_type
-    assert parity_before["footprint_symbol_mismatch"] == 19
+    assert parity_before["footprint_symbol_mismatch"] == 17
 
     fixes.apply(fixes.plan_project(project, env, BASIC, fetch=fake_fetch))
     parity_after = kicadcli.run_drc(env, board).parity_by_type
@@ -206,8 +208,7 @@ def test_models_are_fetched_into_the_library(imported_boards, sandbox, tmp_path)
     assert len(plan.files) == 6  # 17 placements, 6 different models: each stored once
     fixes.apply(plan)
     assert all(p.is_file() and p.read_bytes().startswith(FAKE_STEP) for p in plan.files)
-    assert scan_project(project, env)["sources"]["models"] == {
-        "library": 17, "none": 2, "exempt": 4}  # fmt: skip
+    assert scan_project(project, env)["sources"]["models"] == {"library": 17, "exempt": 4}
     resistor = sexpr.load(library / "PartsLib.pretty" / "R0603.kicad_mod").root
     assert resistor.find("model").arg(0) == "${PARTS_LIB}/PartsLib.3dshapes/R0603.step"
 
@@ -242,7 +243,7 @@ def test_models_are_aligned_with_real_geometry(imported_boards, sandbox):
 
     plan = fixes.plan_project(project, env, ["F-MODEL-ALIGN"])
     moved = {a.target: a.description for a in plan.actions if a.fixer == "F-MODEL-ALIGN"}
-    assert set(moved) == {"CN1", "CN2", "CN3", "C1", "C2", "Q1", "Q2", "U2", "U3", "U4", "U5"}
+    assert set(moved) == {"CN1", "CN2", "CN3", "C1", "C2", "Q1", "Q2", "U2", "U3", "U4"}
     assert "(-1.5, -0.3574, 0.01)" in moved["CN1"]  # the connector's 1.5 mm error, corrected
     assert "(0, 0, 0.4)" in moved["C2"]  # capacitor lifted out of the board
     assert not plan.skipped

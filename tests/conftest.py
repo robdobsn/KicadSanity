@@ -1,15 +1,17 @@
 """Shared test fixtures.
 
-Real-board tests use projects that live OUTSIDE this repository and are never copied into
-it. ``tests/fixtures.local.toml`` (git-ignored; see ``fixtures.example.toml``) says where
-they are and which git commit to read them at. Pinning to a commit keeps expected results
-stable even after the live boards get fixed. They are extracted with ``git archive`` into
-pytest's temp folder, so tests can modify them freely without touching the originals.
-Tests that need them are skipped when the file or repository is absent.
+The board tests start from ``tests/boards/`` (``main``: a small board as KiCad's EasyEDA
+importer writes one, built by ``tests/boards/make_test_board.py``), and from boards of your
+own: those live OUTSIDE this repository and are never copied into it.
+``tests/fixtures.local.toml`` (git-ignored; see ``fixtures.example.toml``) says where they
+are and which git commit to read them at. Pinning to a commit keeps expected results stable
+even after the live boards get fixed. Every board is copied into pytest's temp folder, so
+tests can modify them freely without touching the originals.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tomllib
 import zipfile
@@ -20,6 +22,7 @@ import pytest
 pytest_plugins = ["nicegui.testing.user_plugin"]  # simulated-user fixture for UI tests
 
 LOCAL = Path(__file__).parent / "fixtures.local.toml"
+TEST_BOARD = Path(__file__).parent / "boards" / "I2C Sensor Breakout V1.0"
 
 
 @pytest.fixture(autouse=True)
@@ -64,12 +67,14 @@ def sandbox(tmp_path, monkeypatch):
     for name in ("sym-lib-table", "fp-lib-table"):
         if (real.config_dir / name).is_file():
             shutil.copy2(real.config_dir / name, config / name)
-        # the scratch config must not know the user's own non-stock libraries
+        # the scratch config must not know the user's own non-stock libraries; KiCad's own stay,
+        # whether as one nested table (a fresh install) or row by row (carried over from 9)
         if (config / name).is_file():
             kept = [
                 line
                 for line in (config / name).read_text(encoding="utf-8").splitlines()
                 if "(lib " not in line or '(type "Table")' in line
+                or re.search(r"\$\{KICAD\d+_(SYMBOL|FOOTPRINT)_DIR\}", line)
             ]
             (config / name).write_text("\n".join(kept) + "\n", encoding="utf-8")
     (config / "kicad_common.json").write_text('{"environment": {"vars": null}}')
@@ -94,10 +99,10 @@ def _real_boards_config() -> dict | None:
 
 
 @pytest.fixture(scope="session")
-def _extracted_boards(tmp_path_factory) -> Path:
+def _extracted_boards(tmp_path_factory) -> Path | None:
     cfg = _real_boards_config()
     if not cfg:
-        pytest.skip("no tests/fixtures.local.toml - real-board tests skipped")
+        return None
     repo = Path(cfg["repo"])
     if not (repo / ".git").exists():
         pytest.skip(f"fixture repository not found: {repo}")
@@ -116,8 +121,7 @@ def _extracted_boards(tmp_path_factory) -> Path:
 
 
 class _Boards(dict):
-    """A test that asks for a board the local file does not name is skipped, not failed: the
-    fix, swap and wizard tests count findings on one particular EasyEDA import, 'main'."""
+    """A test that asks for a board the local file does not name is skipped, not failed."""
 
     def __missing__(self, key):
         pytest.skip(f"no board named {key!r} in tests/fixtures.local.toml")
@@ -125,13 +129,17 @@ class _Boards(dict):
 
 @pytest.fixture
 def imported_boards(_extracted_boards, tmp_path) -> dict[str, Path]:
-    """``{name: <project dir>}`` for every board named in fixtures.local.toml - a private copy
-    per test."""
+    """``{name: <project dir>}``: the test board as ``main``, and every board named in
+    fixtures.local.toml - a private copy of each, per test."""
     import shutil
 
-    cfg = _real_boards_config()
-    result = _Boards()
-    for key, folder in cfg["projects"].items():
+    result = _Boards(main=shutil.copytree(TEST_BOARD, tmp_path / "main"))
+    if _extracted_boards is None:
+        return result
+    for key, folder in _real_boards_config()["projects"].items():
+        if key == "main":
+            pytest.fail('tests/fixtures.local.toml: "main" is the test board - name yours '
+                        "something else")  # fmt: skip
         dest = tmp_path / key
         shutil.copytree(_extracted_boards / folder, dest)
         result[key] = dest

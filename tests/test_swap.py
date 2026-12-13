@@ -217,7 +217,7 @@ def env():
 
 
 def test_worker_never_blocks_on_a_kicad_dialog(imported_boards, env, tmp_path):
-    """The Main board uses a font that is not installed. KiCad's Python reports that with a
+    """The test board uses a font that is not installed. KiCad's Python reports that with a
     modal 'Message' dialog, which would hang the job until someone clicks OK."""
     board = next(imported_boards["main"].glob("*.kicad_pcb"))
     job, result = tmp_path / "job.json", tmp_path / "result.json"
@@ -247,17 +247,15 @@ def test_main_board_swaps_are_judged_by_kicad(imported_boards, env):
     }  # fmt: skip
     # a stock SOT-23 pad is bigger than the one this board was routed against: it would
     # touch a neighbouring track. Pads lining up is not enough - KiCad's DRC has the last word.
-    # (KiCad words the Q1 clash as "shorting two nets" or as a 0.05 mm "clearance" violation,
-    # varying from run to run - either way it is against the neighbouring +3V3 track)
     assert "design-rule check would report" in refused["Q1"] and "[+3V3]" in refused["Q1"]
-    assert "shorting two nets" in refused["Q1"] or "Clearance violation" in refused["Q1"]
+    assert "shorting two nets" in refused["Q1"]
     assert "Clearance violation" in refused["R5"]
-    assert all("do not line up" in refused[ref] for ref in ("U3", "U4", "U5"))
+    assert all("do not line up" in refused[ref] for ref in ("U2", "U3", "U4"))
     assert not {"shorting_items", "clearance", "solder_mask_bridge"} & set(plan.drc_new or {})
 
     fixes.apply(plan)
     after = scan_project(project, env)
-    assert after["sources"]["footprints"] == {"stock": 15, "local": 8}
+    assert after["sources"]["footprints"] == {"stock": 15, "local": 6}
     board_text = next(project.glob("*.kicad_pcb")).read_text(encoding="utf-8")
     assert "Pad_gge" not in board_text and '(property "Reference" "H4"' in board_text
     assert "P-FP-11" not in after["summary"]["by_check"]  # no loose drilled pads left
@@ -287,10 +285,10 @@ def test_main_board_swaps_are_judged_by_kicad(imported_boards, env):
                if i["check"] == "P-FP-10"}  # fmt: skip
     r5 = blocked["R5"]["evidence"]
     assert blocked["R5"]["severity"] == "warning" and r5["blocked"] == "drc"
-    assert r5["wanted"] == "Resistor_SMD:R_0603_1608Metric" and "PDM_D" in r5["reason"]
+    assert r5["wanted"] == "Resistor_SMD:R_0603_1608Metric" and "[SCL]" in r5["reason"]
     assert r5["wanted_pads"] == "0.95 x 0.8 mm" and r5["current_pads"]
     assert (
-        blocked["U3"]["severity"] == "info" and blocked["U3"]["evidence"]["blocked"] == "geometry"
+        blocked["U2"]["severity"] == "info" and blocked["U2"]["evidence"]["blocked"] == "geometry"
     )
     assert "R6" not in blocked  # its swap went through: nothing is blocked
     state.accept_decision(pro, evidence["decision"])

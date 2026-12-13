@@ -28,7 +28,7 @@ def test_one_plan_takes_a_fresh_import_all_the_way(imported_boards, sandbox):
     counts = plan.counts()
     # 15 swaps = 11 parts + the 4 loose drilled pads, which become stock mounting holes - and
     # then get schematic symbols, so nothing is left that is "not in schematic"
-    assert counts["F-SWAP"] == 15 and counts["F-LINK"] == 19 and counts["F-HOLESYM"] == 4
+    assert counts["F-SWAP"] == 15 and counts["F-LINK"] == 17 and counts["F-HOLESYM"] == 4
     assert "F-BOARDONLY" not in counts
     assert counts["F-PROMOTE"] >= 15  # the footprints that stayed + every symbol
     project_files = sorted(p.suffix for p in plan.edits
@@ -51,9 +51,9 @@ def test_one_plan_takes_a_fresh_import_all_the_way(imported_boards, sandbox):
 
     env = kicadenv.discover()
     after = scan_project(project, env)
-    assert after["sources"]["symbols"] == {"library": 19, "stock": 4}  # 4 = mounting holes
+    assert after["sources"]["symbols"] == {"library": 17, "stock": 4}  # 4 = mounting holes
     assert "P-LINK-09" not in after["summary"]["by_check"]
-    assert after["sources"]["footprints"] == {"stock": 15, "library": 8}
+    assert after["sources"]["footprints"] == {"stock": 15, "library": 6}
     assert "P-LINK-04" not in after["summary"]["by_check"]  # the mounting holes are board-only
     assert after["summary"]["by_severity"].get("error", 0) == 0
     erc = kicadcli.run_erc(env, next(project.glob("*.kicad_sch")))
@@ -65,7 +65,7 @@ def test_one_plan_takes_a_fresh_import_all_the_way(imported_boards, sandbox):
 
     # refusals are remembered, so the next plan does not run KiCad again for them
     remembered = state.refused_swaps(next(project.glob("*.kicad_pro")))
-    assert {k.split("|")[0] for k in remembered} == {"Q1", "R5", "U3", "U4", "U5"}
+    assert {k.split("|")[0] for k in remembered} == {"Q1", "R5", "U2", "U3", "U4"}
     commit_all(project, "imported")
     commit_all(library, "parts")
     again = wizard.plan_import(project, env, library, fetch=fake_fetch)
@@ -75,18 +75,20 @@ def test_one_plan_takes_a_fresh_import_all_the_way(imported_boards, sandbox):
     believed = [a for a in again.plan.skipped if "was tried before" in a.description]
     assert all("does not fit this part" in a.description for a in believed)
     retried = {k.split("|")[0] for k in again.plan.new_refusals}
-    assert {a.target for a in believed} | retried == {"Q1", "R5", "U3", "U4", "U5"}
+    assert {a.target for a in believed} | retried == {"Q1", "R5", "U2", "U3", "U4"}
     assert retried  # KiCad's design-rule check was asked again, about the board as it is now
     # a third plan, the board unchanged: now none of them is tried again
     third = wizard.plan_import(project, env, library, fetch=fake_fetch)
     assert sum("was tried before" in a.description for a in third.plan.skipped) == 5
-    # One thing is left for this second pass. U3, U4 and U5 are the same part; the library's
-    # copy was exported from one of them, and KiCad finds a sibling "does not match copy in
-    # library" (no pad differs). Only now is the library there to take a fresh copy from.
+    # At most one thing is left for this second pass. Seen on a real import: parts that are the
+    # same part, the library's copy exported from one of them, and KiCad finding a sibling
+    # "does not match copy in library" (no pad differs). Only now is the library there to take
+    # a fresh copy from. (This board's copies match: nothing is left.)
     assert set(again.plan.counts()) <= {"F-REFRESH"}
     assert all("fresh copy" in a.description for a in again.plan.actions)
-    wizard.apply_import(again, registration_confirmed=False)
-    commit_all(project, "second pass")
+    if again.plan.actions:
+        wizard.apply_import(again, registration_confirmed=False)
+        commit_all(project, "second pass")
     pcb = next(project.glob("*.kicad_pcb"))
     second = kicadcli.run_drc(env, pcb)
     assert not second.lib_mismatch
@@ -151,7 +153,7 @@ def test_without_a_home_library_only_the_fixes_are_planned(imported_boards, sand
     project = imported_boards["main"]
     commit_all(project, "as imported")
     result = wizard.plan_import(project, env, None, fixers=["F-LINK"], fetch=fake_fetch)
-    assert result.plan.counts() == {"F-LINK": 19}
+    assert result.plan.counts() == {"F-LINK": 17}
     assert result.registration is None and "no home library" in result.notes[0]
 
 

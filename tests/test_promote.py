@@ -40,13 +40,13 @@ def test_promotion_end_to_end(imported_boards, sandbox):
     plan = promote.plan_promotion(project, env, dest)
     assert not (library / "PartsLib.pretty").exists()  # planning writes nothing
     promoted = {a.target for a in plan.actions if a.fixer == "F-PROMOTE"}
-    assert {"C0603", "LGA-8_L4.0-W3.0_SPK0641HT4H-1", "CONN-SMD_4P-P1.00_SM04B-SRSS-TB-LF-SN"
+    assert {"C0603", "SENSOR-SMD_VEML3328", "CONN-SMD_4P-P1.00_SM04B-SRSS-TB-LF-SN"
             } <= promoted  # footprints  # fmt: skip
-    assert {"SPK0641HT4H-1", "GND", "VCC", "ESD5341N-ES"} <= promoted  # symbols
+    assert {"VEML3328", "GND", "VCC", "ESD5341N-ES"} <= promoted  # symbols
     merged = next(a for a in plan.actions if a.target == "ESD5341N-ES")
     assert "merges ESD5341N-ES_1, ESD5341N-ES_2" in merged.description  # 3 copies -> 1 symbol
     # the mounting holes have no symbol: they stay on the board, not in the library
-    holes = "Pad_gge2061, Pad_gge2088, Pad_gge2564, Pad_gge2570"
+    holes = "Pad_gge1001, Pad_gge1002, Pad_gge1003, Pad_gge1004"
     assert [a.target for a in plan.skipped] == [holes]
 
     registration = register.plan_registration(env, dest)
@@ -76,8 +76,8 @@ def test_promotion_end_to_end(imported_boards, sandbox):
 
     # the project now resolves everything from the library...
     after = scan_project(project, kicadenv.discover())
-    assert after["sources"]["symbols"] == {"library": 19}
-    assert after["sources"]["footprints"] == {"library": 19, "local": 4}  # + mounting holes
+    assert after["sources"]["symbols"] == {"library": 17}
+    assert after["sources"]["footprints"] == {"library": 17, "local": 4}  # + mounting holes
     assert not {"P-SYM-01", "P-SYM-05", "P-FP-01"} & set(after["summary"]["by_check"])
     # ...and KiCad itself agrees: no library complaints left in ERC or DRC
     erc = kicadcli.run_erc(env, next(project.glob("*.kicad_sch")))
@@ -90,7 +90,7 @@ def test_promotion_end_to_end(imported_boards, sandbox):
     # a second project finds the shared parts already there and only links to them
     second = promote.plan_promotion(_fixed_project(boards, "second", env), env, dest)
     relinked = {a.target for a in second.actions if a.fixer.startswith("F-RELINK")}
-    assert {"SPK0641HT4H-1", "CL10B104KO8NNNC", "GND", "VCC", "C0603"} <= relinked
+    assert {"VEML3328", "CL10B104KO8NNNC", "GND", "VCC", "C0603"} <= relinked
     assert not register.plan_registration(kicadenv.discover(), dest).edits  # already registered
 
 
@@ -114,13 +114,13 @@ def test_promotion_into_a_symdir_named_by_the_manifest(imported_boards, sandbox)
 
     plan = promote.plan_promotion(project, env, dest)
     new = {p.name: after for p, (_, after) in plan.edits.items() if p.parent == folder}
-    assert {"SPK0641HT4H-1.kicad_sym", "GND.kicad_sym"} <= set(new)  # one file per symbol
+    assert {"VEML3328.kicad_sym", "GND.kicad_sym"} <= set(new)  # one file per symbol
     assert folder / "EXISTING.kicad_sym" not in plan.edits
     assert not any(p.parent == library / "PartsLib.kicad_symdir" for p in plan.edits)
-    one = sexpr.parse(new["SPK0641HT4H-1.kicad_sym"]).root.find_all("symbol")
-    assert [s.arg(0) for s in one] == ["SPK0641HT4H-1"]
+    one = sexpr.parse(new["VEML3328.kicad_sym"]).root.find_all("symbol")
+    assert [s.arg(0) for s in one] == ["VEML3328"]
     sheet = next(after for p, (_, after) in plan.edits.items() if p.suffix == ".kicad_sch")
-    assert '"Robo:SPK0641HT4H-1"' in sheet
+    assert '"Robo:VEML3328"' in sheet
 
 
 def test_registration_only_adds_and_reports_broken_rows(sandbox):

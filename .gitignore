@@ -5,6 +5,9 @@ config.local.toml
 
 # Real board designs are never copied here: tests read them from their own repository,
 # located by tests/fixtures.local.toml (covered by *.local.toml above). See tests/conftest.py.
+# The one board that is here (tests/boards) is script-built; KiCad's working files stay out.
+tests/boards/**/*.kicad_prl
+tests/boards/**/*-backups/
 
 # Python
 __pycache__/

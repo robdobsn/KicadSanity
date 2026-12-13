@@ -165,21 +165,20 @@ def env():
 
 
 def test_the_imported_main_board_ends_up_with_a_clean_erc(imported_boards, env):
-    """The real thing: 3 power errors and 49 pin warnings from the import, none about the
+    """The test board as imported: 3 power errors and 36 pin warnings, none about the
     circuit."""
     project = imported_boards["main"]
     sch = next(project.glob("*.kicad_sch"))
     before = kicadcli.run_erc(env, sch).by_type
-    assert before.get("power_pin_not_driven") == 3 and before.get("pin_to_pin") == 49
+    assert before.get("power_pin_not_driven") == 3 and before.get("pin_to_pin") == 36
     issues = {i["check"] for i in scan_project(project, env)["issues"]}
     assert {"P-SYM-06", "P-ERC-02"} <= issues
 
     plan = fixes.plan_project(project, env, ["F-PINTYPES", "F-PWRFLAG"])
     assert plan.counts()["F-PWRFLAG"] == 3  # +3V3, VCC and GND, fed through the connectors
     typed = {a.target: a.description for a in plan.actions if a.fixer == "F-PINTYPES"}
-    assert "power input: Vdd, GROUND, GROUND, GROUND, GROUND" in typed["U2"]  # the microphone
-    assert "output: DATA" in typed["U2"] and "input: CLOCK, SELECT" in typed["U2"]
-    assert "power input: 3V3, GND, VBUS" in typed["U1"]  # the XIAO module
+    assert "power input: GND, VDD" in typed["U1"]  # the light sensor, told from its pin names
+    assert "bidirectional: SDA" in typed["U1"] and "input: SCL" in typed["U1"]
     assert typed["C2"].startswith("all 2 pins set to passive")
     assert all(t.startswith("all") for r, t in typed.items() if r.startswith(("CN", "R", "C")))
     assert not plan.skipped, [a.__dict__ for a in plan.skipped]
@@ -187,13 +186,13 @@ def test_the_imported_main_board_ends_up_with_a_clean_erc(imported_boards, env):
     fixes.apply(plan)
     after = kicadcli.run_erc(env, sch).by_type
     assert "power_pin_not_driven" not in after
-    # left: the ESD diodes U3-U5 and the mag connector U14, whose pins have only numbers, so
-    # their type cannot be told from the name
+    # left: the ESD diodes U2-U4, whose pins have only numbers, so their type cannot be told
+    # from the name
     violations = kicadcli.erc_violations(env, sch) or []
     left = [{item["description"].split()[1] for item in v["items"]}
             for v in violations if v["type"] == "pin_to_pin"]  # fmt: skip
-    assert len(left) == after.get("pin_to_pin") == 10
-    assert all(refs & {"U3", "U4", "U5", "U14"} for refs in left), left
+    assert len(left) == after.get("pin_to_pin") == 6
+    assert all(refs & {"U2", "U3", "U4"} for refs in left), left
     assert "lib_symbol_mismatch" not in after  # the schematic still matches its library
     issues = {i["check"] for i in scan_project(project, env)["issues"]}
     assert not {"P-SYM-06", "P-ERC-02"} & issues

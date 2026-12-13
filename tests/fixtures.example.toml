@@ -11,8 +11,7 @@ commit = "abc1234"            # pinned, so the expected results below stay true
 [real_boards.projects]        # a name for each board = its folder inside the repo
 first = "Some Board"
 # second = "Another Board"
-# A board named "main" also runs the fix, swap and wizard tests. Their numbers are those of
-# one particular EasyEDA import, so any other board fails them: leave "main" unused.
+# ("main" is taken: it is the test board in tests/boards, which the tests always use.)
 
 # Optional: findings a board must give, per check, at that commit - your own regression
 # numbers, kept out of this repository with the rest of this file.

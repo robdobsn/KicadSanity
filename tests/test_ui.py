@@ -638,7 +638,7 @@ def test_disk_stamp_follows_files_and_git(tmp_path) -> None:
 
 
 async def test_real_scan_renders(user: User, imported_boards) -> None:
-    """A real scan of a real imported board flows through the dashboard unchanged."""
+    """A real scan of an imported board flows through the dashboard unchanged."""
     from kicadsanity.scan import overview
 
     pro = next(imported_boards["main"].glob("*.kicad_pro"))
@@ -646,8 +646,8 @@ async def test_real_scan_renders(user: User, imported_boards) -> None:
     state = sanity_ui.register(sanity_ui.State(data=data, scanned_at="now"))
     state.open_tabs.append("pro:" + data["projects"][0]["path"])
     await user.open("/")
-    await user.should_see("Sound Sensor Main Board V1.1")
-    await user.should_see("Parts (23)")  # 19 schematic parts + 4 symbol-less mounting pads
+    await user.should_see("I2C Sensor Breakout V1.0")
+    await user.should_see("Parts (21)")  # 17 schematic parts + 4 symbol-less mounting pads
 
 
 def test_row_builders_colour_by_health() -> None:

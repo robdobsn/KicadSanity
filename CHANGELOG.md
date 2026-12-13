@@ -25,6 +25,15 @@ The first release. KiCadSanity has been used since September 2026 on about twent
   comparison of outputs exported by two different releases says so. An in-place KiCad update
   now invalidates kept scan results.
 
+### Tests
+
+- **A test board in the repository** (`tests/boards/`): a small I2C sensor breakout as KiCad's
+  EasyEDA importer writes one, built by a script from public EasyEDA library parts, with
+  layout traps for the standard-footprint swap that KiCad's DRC must catch. The fix, swap,
+  promotion and import tests now run for everyone; before, they needed a private board.
+- The test sandbox keeps KiCad's own libraries when the library list names them one by one
+  (a list carried over from KiCad 9); it had dropped them, and with them every swap.
+
 ### Faster
 
 - Scanning one project is about 7x faster (57 s to 8 s for a small board with two libraries

@@ -305,11 +305,13 @@ uv run pytest
 uv run ruff check src tests
 ```
 
-Tests never read your own configuration, cache or API keys. Some run against real boards
-that live outside this repository, read at a pinned git commit; they are skipped unless you
-create `tests/fixtures.local.toml` (see `tests/fixtures.example.toml`). Those tests and the
-output comparison need KiCad's `kicad-cli`, and with them the whole suite takes a good
-ten minutes; `uv run pytest tests/test_sexpr.py` (or any one file) is the quick check.
+Tests never read your own configuration, cache or API keys. The fix, swap, promotion and
+import tests start from `tests/boards/`: a small board as KiCad's EasyEDA importer writes
+one, built from public EasyEDA library parts by `tests/boards/make_test_board.py`. Boards of
+your own can be added from their own repository, read at a pinned git commit: create
+`tests/fixtures.local.toml` (see `tests/fixtures.example.toml`). The board tests and the
+output comparison need KiCad's `kicad-cli`, and with them the whole suite takes a good half
+hour; `uv run pytest tests/test_sexpr.py` (or any one file) is the quick check.
 
 The tool is generic: no person's or organisation's names, paths or libraries belong in the
 code, the defaults or any shared file.
